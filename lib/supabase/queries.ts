@@ -2877,3 +2877,258 @@ export const getPatientsByHospitalNetwork = async (hospitalIds: string[]) => {
     return [];
   }
 };
+
+// =====================================================
+// 🧪 DEMO PATIENT FUNCTIONS
+// =====================================================
+
+export async function getDemoGroups() {
+  try {
+    const { data, error } = await supabase
+      .from('demo_groups')
+      .select('*')
+      .eq('is_active', true)
+      .order('group_name');
+    
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching demo groups:', error);
+    return [];
+  }
+}
+
+export async function generateDemoIdCard(): Promise<string> {
+  try {
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while (attempts < maxAttempts) {
+      const timestamp = Date.now().toString().slice(-8);
+      const random = Math.floor(Math.random() * 10000)
+        .toString()
+        .padStart(4, '0');
+      const demoIdCard = `D${timestamp}${random}`;
+
+      const { data: existing, error } = await supabase
+        .from('users')
+        .select('id_card')
+        .eq('id_card', demoIdCard)
+        .maybeSingle();
+
+      if (error) {
+        console.error('❌ [generateDemoIdCard] Check error:', error);
+      }
+
+      if (!existing) {
+        console.log('🎫 [generateDemoIdCard] Generated:', demoIdCard);
+        return demoIdCard;
+      }
+
+      attempts++;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+
+    const fallback = `D${Date.now().toString().slice(-10)}${Math.floor(Math.random() * 100)
+      .toString()
+      .padStart(2, '0')}`;
+    return fallback;
+  } catch (error) {
+    console.error('❌ [generateDemoIdCard] Exception:', error);
+    return `D${Date.now().toString().slice(-12)}`;
+  }
+}
+
+export async function generateDemoHN(): Promise<string> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('hospital_number')
+      .like('hospital_number', 'D%')
+      .order('hospital_number', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error('❌ [generateDemoHN] Query error:', error);
+    }
+
+    let nextNum = 1;
+
+    if (data && data.length > 0) {
+      const lastHN = data[0].hospital_number;
+      const numPart = lastHN.substring(1);
+      const lastNum = parseInt(numPart, 10);
+
+      if (!isNaN(lastNum)) {
+        nextNum = lastNum + 1;
+      }
+    }
+
+    const demoHN = `D${nextNum.toString().padStart(6, '0')}`;
+
+    const { data: existing } = await supabase
+      .from('profiles')
+      .select('hospital_number')
+      .eq('hospital_number', demoHN)
+      .maybeSingle();
+
+    if (existing) {
+      console.warn(`⚠️ [generateDemoHN] ${demoHN} ซ้ำ ลองเลขถัดไป`);
+      return generateDemoHNRecursive(nextNum + 1);
+    }
+
+    console.log('🏥 [generateDemoHN] Generated:', demoHN);
+    return demoHN;
+  } catch (error) {
+    console.error('❌ [generateDemoHN] Exception:', error);
+    return `D${Date.now().toString().slice(-6)}`;
+  }
+}
+
+async function generateDemoHNRecursive(startNum: number, attempts: number = 0): Promise<string> {
+  if (attempts > 10) {
+    return `D${Date.now().toString().slice(-6)}`;
+  }
+
+  const demoHN = `D${startNum.toString().padStart(6, '0')}`;
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('hospital_number')
+    .eq('hospital_number', demoHN)
+    .maybeSingle();
+
+  if (existing) {
+    return generateDemoHNRecursive(startNum + 1, attempts + 1);
+  }
+
+  return demoHN;
+}
+
+export async function registerDemoPatient(patientData: {
+  id_card: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+  hospital_number: string;
+  birth_date: string;
+  gender: string;
+  phone?: string;
+  email?: string;
+  current_weight?: number;
+  height?: number;
+  waist_circumference?: number;
+  coach_id?: string;
+  notes?: string;
+  house_number?: string;
+  address_line1?: string;
+  soi?: string;
+  road?: string;
+  village_no?: string;
+  village_name?: string;
+  subdistrict?: string;
+  district?: string;
+  province?: string;
+  postal_code?: string;
+  hospital_id?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  emergency_contact_relationship?: string;
+  occupation?: string;
+  education_level?: string;
+  demo_group_id?: string;
+  demo_scenario?: string;
+  demo_expires_days?: number;
+  pam_level: string;
+  pam_score: number;
+  zone: string;
+  created_by?: string;
+}) {
+  try {
+    console.log('[registerDemoPatient] Starting registration...');
+
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .insert({
+        id_card: patientData.id_card,
+        password_hash: patientData.password,
+        role: 'patient',
+        is_active: true,
+        is_demo: true,
+        demo_group_id: patientData.demo_group_id,
+        demo_notes: `Demo patient created on ${new Date().toLocaleString('th-TH')}`,
+        birth_date: patientData.birth_date,
+        hospital_id: patientData.hospital_id,
+        created_by: patientData.created_by,
+      })
+      .select()
+      .single();
+
+    if (userError) {
+      console.error('[registerDemoPatient] User creation error:', userError);
+      throw userError;
+    }
+
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .insert({
+        id: userData.id,
+        first_name: patientData.first_name,
+        last_name: patientData.last_name,
+        full_name_backup: `${patientData.first_name} ${patientData.last_name}`,
+        hospital_number: patientData.hospital_number,
+        birth_date: patientData.birth_date,
+        age: new Date().getFullYear() - new Date(patientData.birth_date).getFullYear(),
+        gender: patientData.gender,
+        phone: patientData.phone,
+        email: patientData.email,
+        current_weight: patientData.current_weight,
+        height: patientData.height,
+        waist_circumference: patientData.waist_circumference,
+        coach_id: patientData.coach_id,
+        pam_level: patientData.pam_level,
+        pam_score: patientData.pam_score,
+        zone: patientData.zone,
+        current_step: 'Starter',
+        notes: patientData.notes,
+        house_number: patientData.house_number,
+        address_line1: patientData.address_line1,
+        soi: patientData.soi,
+        road: patientData.road,
+        village_no: patientData.village_no,
+        village_name: patientData.village_name,
+        subdistrict: patientData.subdistrict,
+        district: patientData.district,
+        province: patientData.province,
+        postal_code: patientData.postal_code,
+        hospital_id: patientData.hospital_id,
+        emergency_contact_name: patientData.emergency_contact_name,
+        emergency_contact_phone: patientData.emergency_contact_phone,
+        emergency_contact_relationship: patientData.emergency_contact_relationship,
+        occupation: patientData.occupation,
+        education_level: patientData.education_level,
+        is_demo: true,
+        demo_scenario: patientData.demo_scenario,
+        demo_expires_at: patientData.demo_expires_days
+          ? new Date(Date.now() + patientData.demo_expires_days * 24 * 60 * 60 * 1000).toISOString()
+          : null,
+        is_active: true,
+        status: 'active',
+      })
+      .select()
+      .single();
+
+    if (profileError) {
+      console.error('[registerDemoPatient] Profile creation error:', profileError);
+      await supabase.from('users').delete().eq('id', userData.id);
+      throw profileError;
+    }
+
+    return {
+      success: true,
+      data: { user: userData, profile: profileData },
+    };
+  } catch (error: any) {
+    console.error('[registerDemoPatient] Registration error:', error);
+    return { success: false, error: error.message };
+  }
+}
