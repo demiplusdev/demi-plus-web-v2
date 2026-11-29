@@ -4,15 +4,15 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-export const dynamic = 'force-dynamic';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://jgskinihjqogrktcpyav.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'dummy-key';
-
-const supabase = createClient(supabaseUrl, supabaseKey);
+function getSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://jgskinihjqogrktcpyav.supabase.co';
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_57fYL_0OY7wqYZ-8k9ODnA_LMJit2Z_';
+  return createClient(supabaseUrl, supabaseKey);
+}
 
 export async function GET() {
   try {
+    const supabase = getSupabase();
     console.log('[GET PROBLEMS] Fetching fresh data...');
     
     const allProblems: any[] = [];
