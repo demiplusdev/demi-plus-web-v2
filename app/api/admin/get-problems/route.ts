@@ -5,8 +5,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 function getSupabase() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://jgskinihjqogrktcpyav.supabase.co';
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_57fYL_0OY7wqYZ-8k9ODnA_LMJit2Z_';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://rujafysswdcnskjhtnlx.supabase.co';
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_r8XPAnRcgmON1C21IUUFDg_fPdSLr7V';
   return createClient(supabaseUrl, supabaseKey);
 }
 
