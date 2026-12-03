@@ -7,8 +7,12 @@ import { createClient } from '@supabase/supabase-js';
 export const dynamic = 'force-dynamic';
 
 function getSupabase() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://rujafysswdcnskjhtnlx.supabase.co';
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_r8XPAnRcgmON1C21IUUFDg_fPdSLr7V';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://axzihrcbkhwktsdvlfqn.supabase.co';
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    'sb_publishable_MDGBEkbZZnvZXV7aZ-iUWw_x6ozCtOJ';
   return createClient(supabaseUrl, supabaseKey);
 }
 
